@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Blocker</string>
+    <string name="accessibility_service_description">Monitors foreground apps and browser URLs to enforce your focus schedules, usage limits, and mindfulness gates.</string>
 </resources>
