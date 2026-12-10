@@ -4,8 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.MaterialTheme
-import com.whatever.blocker.ui.screens.HealthAndDebugScreen
+import com.whatever.blocker.ui.navigation.BlockerRoot
+import com.whatever.blocker.ui.theme.BlockerTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -15,10 +15,10 @@ class MainActivity : ComponentActivity() {
         val container = (application as BlockerApplication).container
 
         setContent {
-            MaterialTheme {
-                HealthAndDebugScreen(
+            BlockerTheme {
+                BlockerRoot(
                     serviceStateHolder = container.serviceStateHolder,
-                    foregroundAppDetector = container.foregroundAppDetector
+                    foregroundAppDetector = container.foregroundAppDetector,
                 )
             }
         }

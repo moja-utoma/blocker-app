@@ -1,5 +1,7 @@
 package com.whatever.blocker.ui.navigation
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -14,32 +16,45 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.whatever.blocker.service.ForegroundAppDetector
+import com.whatever.blocker.service.ServiceStateHolder
+import com.whatever.blocker.ui.screens.DashboardScreen
+import com.whatever.blocker.ui.screens.HealthAndDebugScreen
 import com.whatever.blocker.ui.screens.PlaceholderScreen
 
+private const val PERMISSIONS_ROUTE = "permissions"
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BlockerRoot() {
+fun BlockerRoot(
+    serviceStateHolder: ServiceStateHolder,
+    foregroundAppDetector: ForegroundAppDetector,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = TopLevelDestination.entries.any { it.route == currentRoute }
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                TopLevelDestination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = currentRoute == destination.route,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (showBottomBar) {
+                NavigationBar {
+                    TopLevelDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentRoute == destination.route,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) },
-                    )
+                            },
+                            icon = { Icon(destination.icon, contentDescription = destination.label) },
+                            label = { Text(destination.label) },
+                        )
+                    }
                 }
             }
         },
@@ -47,12 +62,31 @@ fun BlockerRoot() {
         NavHost(
             navController = navController,
             startDestination = TopLevelDestination.DASHBOARD.route,
-            modifier = Modifier.padding(innerPadding),
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
         ) {
             TopLevelDestination.entries.forEach { destination ->
                 composable(destination.route) {
-                    PlaceholderScreen(title = destination.label)
+                    when (destination) {
+                        TopLevelDestination.DASHBOARD -> DashboardScreen(
+                            onOpenPermissions = {
+                                navController.navigate(PERMISSIONS_ROUTE) {
+                                    launchSingleTop = true
+                                }
+                            },
+                        )
+                        else -> PlaceholderScreen(title = destination.label)
+                    }
                 }
+            }
+
+            composable(PERMISSIONS_ROUTE) {
+                HealthAndDebugScreen(
+                    serviceStateHolder = serviceStateHolder,
+                    foregroundAppDetector = foregroundAppDetector,
+                    onNavigateBack = { navController.popBackStack() },
+                )
             }
         }
     }
