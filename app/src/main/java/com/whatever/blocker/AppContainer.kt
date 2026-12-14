@@ -1,16 +1,22 @@
 package com.whatever.blocker
 
 import android.content.Context
-import java.time.Clock
+import com.whatever.blocker.service.ForegroundAppDetector
+import com.whatever.blocker.service.ServiceStateHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
-/**
- * Manual dependency container. Grows as phases land:
- * Phase 1: ServiceStateHolder
- * Phase 2: Room database, DAOs, repositories, RuleEvaluationEngine
- * Phase 4b: PauseManager, etc.
- */
-class AppContainer(val appContext: Context) {
+class AppContainer(context: Context) {
+    private val appContext = context.applicationContext
 
-    /** Single injectable clock; tests substitute a fixed one. */
-    val clock: Clock = Clock.systemDefaultZone()
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val serviceStateHolder = ServiceStateHolder()
+
+    val foregroundAppDetector = ForegroundAppDetector(
+        context = appContext,
+        scope = applicationScope,
+        debounceMs = 150L
+    )
 }

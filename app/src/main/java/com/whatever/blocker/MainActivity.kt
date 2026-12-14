@@ -11,9 +11,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val container = (application as BlockerApplication).container
+
         setContent {
             BlockerTheme {
-                BlockerRoot()
+                BlockerRoot(
+                    serviceStateHolder = container.serviceStateHolder,
+                    foregroundAppDetector = container.foregroundAppDetector,
+                )
             }
         }
     }
