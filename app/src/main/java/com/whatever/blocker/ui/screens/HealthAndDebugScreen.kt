@@ -249,22 +249,22 @@ private fun HealthTabContent(
         }
 
         // 4. Overlay Permission Status (Informational — TYPE_ACCESSIBILITY_OVERLAY needs no extra permission)
-        item {
-            StatusRowCard(
-                title = "Overlay Capability",
-                statusText = if (isConnected) {
-                    "Ready (Accessibility Overlay)"
-                } else if (healthStatus.isOverlayPermissionGranted) {
-                    "Standard Overlay Granted"
-                } else {
-                    "Uses Accessibility Overlay once enabled"
-                },
-                isHealthy = isConnected || healthStatus.isOverlayPermissionGranted,
-                description = "Blocking gates render via TYPE_ACCESSIBILITY_OVERLAY automatically when the Accessibility Service is connected.",
-                actionLabel = if (healthStatus.isOverlayPermissionGranted) null else "Optional: Grant Display Over Apps",
-                onAction = onOpenOverlaySettings
-            )
-        }
+//        item {
+//            StatusRowCard(
+//                title = "Overlay Capability",
+//                statusText = if (isConnected) {
+//                    "Ready (Accessibility Overlay)"
+//                } else if (healthStatus.isOverlayPermissionGranted) {
+//                    "Standard Overlay Granted"
+//                } else {
+//                    "Uses Accessibility Overlay once enabled"
+//                },
+//                isHealthy = isConnected || healthStatus.isOverlayPermissionGranted,
+//                description = "Blocking gates render via TYPE_ACCESSIBILITY_OVERLAY automatically when the Accessibility Service is connected.",
+//                actionLabel = if (healthStatus.isOverlayPermissionGranted) null else "Optional: Grant Display Over Apps",
+//                onAction = onOpenOverlaySettings
+//            )
+//        }
 
         // 5. Quick Live Readout
         item {

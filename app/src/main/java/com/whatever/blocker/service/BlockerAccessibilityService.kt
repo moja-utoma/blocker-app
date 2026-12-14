@@ -40,12 +40,17 @@ class BlockerAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
-        appContainer.serviceStateHolder.onDisconnected()
+        handleDisconnect()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        appContainer.serviceStateHolder.onDisconnected()
+        handleDisconnect()
         super.onDestroy()
+    }
+
+    private fun handleDisconnect() {
+        appContainer.serviceStateHolder.onDisconnected()
+        appContainer.foregroundAppDetector.reset()
     }
 }
