@@ -11,10 +11,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -28,8 +30,14 @@ fun DebugRulesPanel(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val container = remember { (context.applicationContext as BlockerApplication).container }
     val scope = rememberCoroutineScope()
-    var packageName by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf("") }
+
+    // Survives navigating to other screens and back
+    var packageName by rememberSaveable { mutableStateOf("") }
+
+    // What the blocking engine is really using right now
+    val engineState by container.engineState.collectAsState()
+    val targets = engineState?.groups.orEmpty()
+        .flatMap { group -> group.members.map { it.target } }
 
     Column(
         modifier = modifier
@@ -51,7 +59,6 @@ fun DebugRulesPanel(modifier: Modifier = Modifier) {
                 onClick = {
                     scope.launch {
                         DebugSeeder.seedAlwaysBlock(container.database.blockerDao(), packageName)
-                        status = "Blocking ${packageName.trim()}"
                     }
                 }
             ) { Text("Block always") }
@@ -59,13 +66,17 @@ fun DebugRulesPanel(modifier: Modifier = Modifier) {
                 onClick = {
                     scope.launch {
                         DebugSeeder.clearAll(container.database.blockerDao())
-                        status = "Rules cleared"
                     }
                 }
             ) { Text("Clear rules") }
         }
-        if (status.isNotEmpty()) {
-            Text(status, style = MaterialTheme.typography.bodySmall)
-        }
+        Text(
+            text = when {
+                engineState == null -> "Loading rules…"
+                targets.isEmpty() -> "No rules active"
+                else -> "Blocked now: " + targets.joinToString()
+            },
+            style = MaterialTheme.typography.bodySmall
+        )
     }
 }

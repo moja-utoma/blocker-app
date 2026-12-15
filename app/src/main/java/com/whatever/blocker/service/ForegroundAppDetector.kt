@@ -36,6 +36,9 @@ class ForegroundAppDetector(
     debounceMs: Long = 150L,
     private val maxDebugHistory: Int = 100
 ) {
+    @Volatile
+    var overlayShowing: Boolean = false
+
     private val rawCandidates = MutableSharedFlow<ForegroundEvent>(extraBufferCapacity = 64)
 
     private val _currentForeground = MutableStateFlow<ForegroundEvent?>(null)
@@ -115,7 +118,7 @@ class ForegroundAppDetector(
 
     private fun isForegroundAppWindow(window: AccessibilityWindowInfo): Boolean =
         window.type == AccessibilityWindowInfo.TYPE_APPLICATION &&
-                window.isFocused &&
+                (window.isFocused || overlayShowing) &&
                 !window.isInPictureInPictureMode
 
     private fun isLikelyApp(pkg: String, className: String?): Boolean = when {

@@ -62,12 +62,13 @@ class BlockerAccessibilityService : AccessibilityService() {
         stopBlocking() // rebind after a crash must not leave a second pipeline running
 
         val goHome = { performGlobalAction(GLOBAL_ACTION_HOME) }
-        val overlay = OverlayController(this) { goHome() }
+        val overlay = OverlayController(this) { performGlobalAction(GLOBAL_ACTION_HOME) }
+        overlay.onShowingChanged = { appContainer.foregroundAppDetector.overlayShowing = it }
         val pipeline = BlockingPipeline(
             foreground = appContainer.foregroundAppDetector.currentForeground,
             engineState = appContainer.engineState,
             engine = appContainer.ruleEngine,
-            executor = AccessibilityBlockActionExecutor(overlay, goHome)
+            executor = AccessibilityBlockActionExecutor(overlay)
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         pipeline.run(scope)
@@ -81,6 +82,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         pipelineScope = null
         overlayController?.hide() // service callbacks run on the main thread
         overlayController = null
+        appContainer.foregroundAppDetector.overlayShowing = false
     }
 
     private fun handleDisconnect() {
