@@ -2,10 +2,10 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "c9c24ea6e2246224b349d68ecc9dbf69",
+    "identityHash": "c7f1aec3826379183a5a0cbedf35247f",
     "entities": [
       {
-        "tableName": "groups",
+        "tableName": "rule_groups",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `enabled` INTEGER NOT NULL, `mode` TEXT NOT NULL)",
         "fields": [
           {
@@ -42,7 +42,7 @@
       },
       {
         "tableName": "group_members",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `group_id` INTEGER NOT NULL, `type` TEXT NOT NULL, `target` TEXT NOT NULL, FOREIGN KEY(`group_id`) REFERENCES `groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `group_id` INTEGER NOT NULL, `type` TEXT NOT NULL, `target` TEXT NOT NULL, FOREIGN KEY(`group_id`) REFERENCES `rule_groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -98,7 +98,7 @@
         ],
         "foreignKeys": [
           {
-            "table": "groups",
+            "table": "rule_groups",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
@@ -177,7 +177,7 @@
       },
       {
         "tableName": "policies",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `group_id` INTEGER NOT NULL, `days_bitmask` INTEGER, `start_minute` INTEGER, `end_minute` INTEGER, `hard_block` INTEGER NOT NULL, `hard_block_reason` TEXT, `usage_threshold_ms` INTEGER, `usage_lockout_ms` INTEGER, `mindfulness_config_id` INTEGER, FOREIGN KEY(`group_id`) REFERENCES `groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`mindfulness_config_id`) REFERENCES `mindfulness_configs`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `group_id` INTEGER NOT NULL, `days_bitmask` INTEGER, `start_minute` INTEGER, `end_minute` INTEGER, `hard_block` INTEGER NOT NULL, `hard_block_reason` TEXT, `usage_threshold_ms` INTEGER, `usage_lockout_ms` INTEGER, `mindfulness_config_id` INTEGER, FOREIGN KEY(`group_id`) REFERENCES `rule_groups`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`mindfulness_config_id`) REFERENCES `mindfulness_configs`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -261,7 +261,7 @@
         ],
         "foreignKeys": [
           {
-            "table": "groups",
+            "table": "rule_groups",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
@@ -494,7 +494,7 @@
       },
       {
         "tableName": "pass_grants",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `group_id` INTEGER NOT NULL, `granted_at_ms` INTEGER NOT NULL, `expires_at_ms` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `group_id` INTEGER NOT NULL, `policy_id` INTEGER NOT NULL, `granted_at_ms` INTEGER NOT NULL, `expires_at_ms` INTEGER NOT NULL)",
         "fields": [
           {
             "fieldPath": "id",
@@ -505,6 +505,12 @@
           {
             "fieldPath": "groupId",
             "columnName": "group_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "policyId",
+            "columnName": "policy_id",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -542,7 +548,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c9c24ea6e2246224b349d68ecc9dbf69')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c7f1aec3826379183a5a0cbedf35247f')"
     ]
   }
 }

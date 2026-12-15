@@ -9,7 +9,7 @@ class RuleEvaluationEngine(
     private val zoneId: ZoneId,
     private val groupResolver: GroupResolver = GroupResolver(),
     private val policyResolver: PolicyResolver = PolicyResolver(zoneId),
-    private val pauseManager: PauseManager = PauseManager(Clock.fixed(Instant.EPOCH, zoneId))
+    private val pauseManager: PauseManager = PauseManager()
 ) {
     fun evaluate(target: EvaluationTarget, now: Instant, state: EngineState): Decision {
         // 1. System / Self-Protection
@@ -42,6 +42,13 @@ class RuleEvaluationEngine(
             return Decision.Allow
         }
 
+        pauseManager.matchingPause(
+            pauses = state.pauses,
+            groupId = group.id,
+            policyId = activePolicy.id,
+            now = now
+        )?.let { return Decision.Paused(until = it.expiresAt) }
+
         // 4. Hard Block
         if (activePolicy.hardBlock) {
             return Decision.HardBlock(
@@ -62,8 +69,7 @@ class RuleEvaluationEngine(
 
         // 6. Active Temporary Pass (skips mindfulness gate only; never overrides hard block or lockout)
         val pass = state.passesByGroup[group.id]
-        if (pass != null && now.isBefore(pass.expiresAt)) {
-            return Decision.AllowWithPass(
+        if (pass != null && pass.policyId == activePolicy.id && now.isBefore(pass.expiresAt)) {            return Decision.AllowWithPass(
                 groupId = group.id,
                 expiresAt = pass.expiresAt
             )

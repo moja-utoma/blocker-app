@@ -6,8 +6,10 @@ import com.whatever.blocker.engine.MindfulnessMode
 import com.whatever.blocker.engine.PolicyRule
 import com.whatever.blocker.engine.RuleGroup
 import com.whatever.blocker.engine.TargetType
+import com.whatever.blocker.util.ScheduleDays
 import com.whatever.blocker.util.ScheduleWindowMatcher
 import com.whatever.blocker.util.TargetNormalizer
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -78,26 +80,52 @@ object DomainValidator {
         }
     }
 
-    fun validateNonOverlappingSchedules(policies: List<PolicyRule>, zoneId: ZoneId): Result<Unit> {
-        val scheduled = policies.filter {
-            it.daysBitmask != null && it.startMinute != null && it.endMinute != null
-        }
-        val baseDate = LocalDate.of(2026, 3, 1)
-        for (day in 0 until 7) {
-            val date = baseDate.plusDays(day.toLong())
-            for (minute in 0 until 1440) {
-                val instant = date.atStartOfDay(zoneId).plusMinutes(minute.toLong()).toInstant()
-                val activeCount = scheduled.count {
-                    ScheduleWindowMatcher.matches(it.daysBitmask, it.startMinute, it.endMinute, instant, zoneId)
-                }
-                if (activeCount > 1) {
-                    return Result.failure(
-                        IllegalArgumentException("Schedule windows overlap on ${date.dayOfWeek} at minute $minute")
-                    )
+    fun validateNonOverlappingSchedules(policies: List<PolicyRule>): Result<Unit> {
+        val weekMinutes = 7 * 1440
+        val owner = IntArray(weekMinutes) { -1 }
+        policies.forEachIndexed { index, p ->
+            val mask = p.daysBitmask ?: return@forEachIndexed
+            val start = p.startMinute ?: return@forEachIndexed
+            val end = p.endMinute ?: return@forEachIndexed
+            val length = if (start < end) end - start else 1440 - start + end
+            for (dayIdx in 0..6) {
+                if (!ScheduleDays.contains(mask, DayOfWeek.of(dayIdx + 1))) continue
+                val begin = dayIdx * 1440 + start
+                for (offset in 0 until length) {
+                    val slot = (begin + offset) % weekMinutes
+                    if (owner[slot] != -1) {
+                        return Result.failure(
+                            IllegalArgumentException(
+                                "Schedule windows overlap on ${DayOfWeek.of(slot / 1440 + 1)} at minute ${slot % 1440}"
+                            )
+                        )
+                    }
+                    owner[slot] = index
                 }
             }
         }
         return Result.success(Unit)
+    }
+
+    fun validateGroupShape(group: RuleGroup): Result<Unit> {
+        if (group.name.isBlank()) {
+            return Result.failure(IllegalArgumentException("Group name must not be blank"))
+        }
+        if (group.members.any { it.target.isBlank() }) {
+            return Result.failure(IllegalArgumentException("Group has a blank target"))
+        }
+        when (group.mode) {
+            GroupMode.SINGLE -> if (group.policies.size != 1) {
+                return Result.failure(IllegalArgumentException("SINGLE group needs exactly one policy"))
+            }
+            GroupMode.SCHEDULED -> if (group.policies.isEmpty()) {
+                return Result.failure(IllegalArgumentException("SCHEDULED group needs at least one policy"))
+            }
+        }
+        for (policy in group.policies) {
+            validatePolicyShape(group.mode, policy).onFailure { return Result.failure(it) }
+        }
+        return validateNonOverlappingSchedules(group.policies)
     }
 
     fun validateUniqueTargetsAcrossGroups(

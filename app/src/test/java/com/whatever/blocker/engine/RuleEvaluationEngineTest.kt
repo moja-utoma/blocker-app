@@ -110,7 +110,7 @@ class RuleEvaluationEngineTest {
             groups = listOf(group),
             pauses = emptyList(),
             usageByGroup = mapOf(2L to GroupUsage(2L, 0L, lockoutUntil)),
-            passesByGroup = mapOf(2L to ActivePass(2L, now.minusSeconds(300), passUntil)),
+            passesByGroup = mapOf(2L to ActivePass(groupId = 2L, policyId = 20L, grantedAt = now, expiresAt = passUntil)),
             selfProtectedPackages = emptySet()
         )
 
@@ -202,7 +202,7 @@ class RuleEvaluationEngineTest {
             hardBlock = true
         )
 
-        val result = DomainValidator.validateNonOverlappingSchedules(listOf(p1, p2), zoneId)
+        val result = DomainValidator.validateNonOverlappingSchedules(listOf(p1, p2))
         assertTrue(result.isFailure)
     }
 }

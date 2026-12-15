@@ -12,6 +12,7 @@ import androidx.room.PrimaryKey
 data class PassGrantEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     @ColumnInfo(name = "group_id") val groupId: Long,
+    @ColumnInfo(name = "policy_id") val policyId: Long,
     @ColumnInfo(name = "granted_at_ms") val grantedAtMs: Long,
     @ColumnInfo(name = "expires_at_ms") val expiresAtMs: Long
 )

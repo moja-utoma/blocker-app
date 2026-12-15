@@ -20,6 +20,8 @@ object ScheduleWindowMatcher {
         val start = startMinute ?: return false
         val end = endMinute ?: return false
 
+        if (start == end) return false
+
         val zoned = instant.atZone(zoneId)
         val today = zoned.toLocalDate()
         val nowMinute = zoned.hour * 60 + zoned.minute

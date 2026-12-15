@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface BlockerDao {
-    @Query("SELECT * FROM groups ORDER BY id ASC")
+    @Query("SELECT * FROM rule_groups ORDER BY id ASC")
     fun observeGroups(): Flow<List<GroupEntity>>
 
     @Query("SELECT * FROM group_members")
@@ -46,14 +46,17 @@ interface BlockerDao {
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertGroup(group: GroupEntity): Long
 
+    @Upsert
+    suspend fun upsertGroup(group: GroupEntity): Long
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertMembers(members: List<GroupMemberEntity>)
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertPolicy(policy: PolicyEntity): Long
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMindfulnessConfig(config: MindfulnessConfigEntity): Long
+    @Upsert
+    suspend fun upsertMindfulnessConfig(config: MindfulnessConfigEntity): Long
 
     @Upsert
     suspend fun upsertUsageRecord(record: UsageRecordEntity)
@@ -70,6 +73,19 @@ interface BlockerDao {
     @Insert
     suspend fun insertReasonEntry(entry: ReasonEntryEntity): Long
 
+    @Query("DELETE FROM group_members WHERE group_id = :groupId")
+    suspend fun deleteMembersOf(groupId: Long)
+
+
+    @Query("DELETE FROM policies WHERE group_id = :groupId")
+    suspend fun deletePoliciesOf(groupId: Long)
+
+    @Query(
+        """DELETE FROM mindfulness_configs WHERE id NOT IN
+       (SELECT mindfulness_config_id FROM policies WHERE mindfulness_config_id IS NOT NULL)"""
+    )
+    suspend fun deleteOrphanMindfulnessConfigs()
+
     @Query("UPDATE pause_grants SET expires_at_ms = :nowMs WHERE id = :pauseId")
     suspend fun endPauseNow(pauseId: Long, nowMs: Long)
 
@@ -82,12 +98,15 @@ interface BlockerDao {
         val groupId = if (group.id == 0L) {
             insertGroup(group)
         } else {
-            insertGroup(group)
+            upsertGroup(group) // UPDATE path: does not delete the row, so no FK cascade
+            group.id
         }
+        deleteMembersOf(groupId)
+        deletePoliciesOf(groupId)
         insertMembers(members.map { it.copy(groupId = groupId) })
-        policies.forEach { policy ->
-            insertPolicy(policy.copy(groupId = groupId))
-        }
+        // Policies keep their ids, so POLICY-scoped pauses stay valid after an edit
+        policies.forEach { insertPolicy(it.copy(groupId = groupId)) }
+        deleteOrphanMindfulnessConfigs()
         return groupId
     }
 }
