@@ -89,6 +89,9 @@ interface BlockerDao {
     @Query("UPDATE pause_grants SET expires_at_ms = :nowMs WHERE id = :pauseId")
     suspend fun endPauseNow(pauseId: Long, nowMs: Long)
 
+    @Query("DELETE FROM rule_groups")
+    suspend fun deleteAllGroups()
+
     @Transaction
     suspend fun replaceGroupGraph(
         group: GroupEntity,

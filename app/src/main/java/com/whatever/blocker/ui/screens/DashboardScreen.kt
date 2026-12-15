@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.whatever.blocker.BuildConfig
 
 @Composable
 fun DashboardScreen(
@@ -33,6 +34,10 @@ fun DashboardScreen(
         Spacer(modifier = Modifier.height(16.dp))
         Button(onClick = onOpenPermissions) {
             Text("Permissions & Service Setup")
+        }
+        if (BuildConfig.DEBUG) {
+            Spacer(modifier = Modifier.height(24.dp))
+            DebugRulesPanel()
         }
     }
 }

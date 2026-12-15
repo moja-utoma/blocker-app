@@ -7,6 +7,11 @@ import com.whatever.blocker.engine.RuleEvaluationEngine
 import com.whatever.blocker.service.ForegroundAppDetector
 import com.whatever.blocker.service.ServiceStateHolder
 import com.whatever.blocker.data.EngineStateRepository
+import com.whatever.blocker.engine.EngineState
+import com.whatever.blocker.util.SelfProtection
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,7 +36,14 @@ class AppContainer(context: Context) {
     val engineStateRepository by lazy {
         EngineStateRepository(
             dao = database.blockerDao(),
-            selfProtectedPackages = setOf(appContext.packageName, "com.android.systemui")
+            selfProtectedPackages = SelfProtection.compute(appContext)
+        )
+    }
+    val engineState: StateFlow<EngineState?> by lazy {
+        engineStateRepository.state.stateIn<EngineState?>(
+            applicationScope,
+            SharingStarted.Eagerly,
+            null
         )
     }
 }
