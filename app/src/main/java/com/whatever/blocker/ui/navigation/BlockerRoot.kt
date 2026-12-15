@@ -12,24 +12,34 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.whatever.blocker.service.ForegroundAppDetector
-import com.whatever.blocker.service.ServiceStateHolder
+import androidx.navigation.navArgument
+import com.whatever.blocker.AppContainer
+import com.whatever.blocker.ui.groups.GroupEditorScreen
+import com.whatever.blocker.ui.groups.GroupsScreen
 import com.whatever.blocker.ui.screens.DashboardScreen
 import com.whatever.blocker.ui.screens.HealthAndDebugScreen
 import com.whatever.blocker.ui.screens.PlaceholderScreen
 
 private const val PERMISSIONS_ROUTE = "permissions"
+private const val GROUP_EDITOR_ROUTE = "group_editor"
+
+private fun NavHostController.navigateTopLevel(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BlockerRoot(
-    serviceStateHolder: ServiceStateHolder,
-    foregroundAppDetector: ForegroundAppDetector,
-) {
+fun BlockerRoot(container: AppContainer) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -42,15 +52,7 @@ fun BlockerRoot(
                     TopLevelDestination.entries.forEach { destination ->
                         NavigationBarItem(
                             selected = currentRoute == destination.route,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navController.navigateTopLevel(destination.route) },
                             icon = { Icon(destination.icon, contentDescription = destination.label) },
                             label = { Text(destination.label) },
                         )
@@ -70,11 +72,16 @@ fun BlockerRoot(
                 composable(destination.route) {
                     when (destination) {
                         TopLevelDestination.DASHBOARD -> DashboardScreen(
+                            container = container,
                             onOpenPermissions = {
-                                navController.navigate(PERMISSIONS_ROUTE) {
-                                    launchSingleTop = true
-                                }
+                                navController.navigate(PERMISSIONS_ROUTE) { launchSingleTop = true }
                             },
+                            onOpenGroups = { navController.navigateTopLevel(TopLevelDestination.GROUPS.route) },
+                        )
+                        TopLevelDestination.GROUPS -> GroupsScreen(
+                            container = container,
+                            onNewGroup = { navController.navigate("$GROUP_EDITOR_ROUTE/0") },
+                            onEditGroup = { id -> navController.navigate("$GROUP_EDITOR_ROUTE/$id") },
                         )
                         else -> PlaceholderScreen(title = destination.label)
                     }
@@ -83,9 +90,20 @@ fun BlockerRoot(
 
             composable(PERMISSIONS_ROUTE) {
                 HealthAndDebugScreen(
-                    serviceStateHolder = serviceStateHolder,
-                    foregroundAppDetector = foregroundAppDetector,
+                    serviceStateHolder = container.serviceStateHolder,
+                    foregroundAppDetector = container.foregroundAppDetector,
                     onNavigateBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(
+                route = "$GROUP_EDITOR_ROUTE/{groupId}",
+                arguments = listOf(navArgument("groupId") { type = NavType.LongType }),
+            ) { entry ->
+                GroupEditorScreen(
+                    container = container,
+                    groupId = entry.arguments?.getLong("groupId") ?: 0L,
+                    onClose = { navController.popBackStack() },
                 )
             }
         }

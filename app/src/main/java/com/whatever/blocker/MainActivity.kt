@@ -16,10 +16,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             BlockerTheme {
-                BlockerRoot(
-                    serviceStateHolder = container.serviceStateHolder,
-                    foregroundAppDetector = container.foregroundAppDetector,
-                )
+                BlockerRoot(container = container)
             }
         }
     }

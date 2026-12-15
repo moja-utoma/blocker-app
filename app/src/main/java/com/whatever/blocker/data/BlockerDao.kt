@@ -92,6 +92,12 @@ interface BlockerDao {
     @Query("DELETE FROM rule_groups")
     suspend fun deleteAllGroups()
 
+    @Query("DELETE FROM rule_groups WHERE id = :groupId")
+    suspend fun deleteGroup(groupId: Long)
+
+    @Query("UPDATE rule_groups SET enabled = :enabled WHERE id = :groupId")
+    suspend fun setGroupEnabled(groupId: Long, enabled: Boolean)
+
     @Transaction
     suspend fun replaceGroupGraph(
         group: GroupEntity,
