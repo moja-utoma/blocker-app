@@ -140,4 +140,12 @@ class RuleEvaluationEdgeCasesTest {
         assertTrue(DomainValidator.validateNonOverlappingSchedules(
             listOf(monNight, policy(3L, DayOfWeek.TUESDAY, 6, 8))).isSuccess)
     }
+
+    @Test
+    fun `all-scope pause does not affect an app in no group`() {
+        val hard = PolicyRule(id = 10L, groupId = 1L, hardBlock = true)
+        val pause = ActivePause(1L, PauseScope.ALL, null, null, now.minusSeconds(60), now.plusSeconds(60), PauseKind.NORMAL)
+        val decision = engine.evaluate(EvaluationTarget.App("com.not.in.a.group"), now, state(group(hard), pauses = listOf(pause)))
+        assertEquals(Decision.Allow, decision)
+    }
 }

@@ -1,7 +1,6 @@
 package com.whatever.blocker.engine
 
 import com.whatever.blocker.util.TargetNormalizer
-import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 
@@ -24,24 +23,14 @@ class RuleEvaluationEngine(
             return Decision.Allow
         }
 
-        // 2. Active Pause (checked against resolved group/policy if present, plus ALL/EMERGENCY pauses)
+        // 2. Resolve group and active policy (nothing applies = nothing to enforce)
         val group = groupResolver.resolve(target, state.groups)
         val activePolicy = group?.let { policyResolver.resolveActivePolicy(it, now) }
-        val activePause = pauseManager.matchingPause(
-            pauses = state.pauses,
-            groupId = group?.id,
-            policyId = activePolicy?.id,
-            now = now
-        )
-        if (activePause != null) {
-            return Decision.Paused(until = activePause.expiresAt)
-        }
-
-        // 3. Resolve group and active policy (none = Allow)
         if (group == null || activePolicy == null) {
             return Decision.Allow
         }
 
+        // 3. Active Pause (ALL, or covering this group/policy)
         pauseManager.matchingPause(
             pauses = state.pauses,
             groupId = group.id,
@@ -69,7 +58,8 @@ class RuleEvaluationEngine(
 
         // 6. Active Temporary Pass (skips mindfulness gate only; never overrides hard block or lockout)
         val pass = state.passesByGroup[group.id]
-        if (pass != null && pass.policyId == activePolicy.id && now.isBefore(pass.expiresAt)) {            return Decision.AllowWithPass(
+        if (pass != null && pass.policyId == activePolicy.id && now.isBefore(pass.expiresAt)) {
+            return Decision.AllowWithPass(
                 groupId = group.id,
                 expiresAt = pass.expiresAt
             )

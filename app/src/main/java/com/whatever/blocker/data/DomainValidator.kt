@@ -7,11 +7,8 @@ import com.whatever.blocker.engine.PolicyRule
 import com.whatever.blocker.engine.RuleGroup
 import com.whatever.blocker.engine.TargetType
 import com.whatever.blocker.util.ScheduleDays
-import com.whatever.blocker.util.ScheduleWindowMatcher
 import com.whatever.blocker.util.TargetNormalizer
 import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.ZoneId
 
 object DomainValidator {
     fun validatePolicyShape(mode: GroupMode, policy: PolicyRule): Result<Unit> {
@@ -59,6 +56,7 @@ object DomainValidator {
                     Result.success(Unit)
                 }
             }
+
             GroupMode.SCHEDULED -> {
                 val mask = policy.daysBitmask ?: return Result.failure(
                     IllegalArgumentException("SCHEDULED policy requires daysBitmask")
@@ -118,6 +116,7 @@ object DomainValidator {
             GroupMode.SINGLE -> if (group.policies.size != 1) {
                 return Result.failure(IllegalArgumentException("SINGLE group needs exactly one policy"))
             }
+
             GroupMode.SCHEDULED -> if (group.policies.isEmpty()) {
                 return Result.failure(IllegalArgumentException("SCHEDULED group needs at least one policy"))
             }

@@ -28,7 +28,8 @@ class SessionPassManager(private val clock: Clock) {
         now: Instant = clock.instant()
     ): ActivePass? {
         val pass = passes[groupId] ?: return null
-        return if (pass.policyId == policyId && now.isBefore(pass.expiresAt)) pass else null    }
+        return if (pass.policyId == policyId && now.isBefore(pass.expiresAt)) pass else null
+    }
 
     fun pruneExpired(
         passes: Map<Long, ActivePass>,

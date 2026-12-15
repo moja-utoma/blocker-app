@@ -31,20 +31,6 @@ class GlobalPreferencesRepository(private val context: Context) {
     val preferences: Flow<GlobalPreferences> =
         context.blockerPrefsDataStore.data.map { it.toGlobalPreferences() }
 
-//    val preferences: Flow<GlobalPreferences> = context.blockerPrefsDataStore.data.map { prefs ->
-//        GlobalPreferences(
-//            defaultMindfulnessTimerSeconds = prefs[Keys.DEFAULT_MINDFULNESS_TIMER_SEC] ?: 15,
-//            defaultPassMinutes = prefs[Keys.DEFAULT_PASS_MINUTES] ?: 0,
-//            defaultMinReasonLength = prefs[Keys.DEFAULT_MIN_REASON_LENGTH] ?: 15,
-//            foregroundDebounceMs = prefs[Keys.FOREGROUND_DEBOUNCE_MS] ?: 150L,
-//            browserContentDebounceMs = prefs[Keys.BROWSER_CONTENT_DEBOUNCE_MS] ?: 350L,
-//            normalPauseDelaySeconds = prefs[Keys.NORMAL_PAUSE_DELAY_SEC] ?: 10,
-//            emergencyPauseDelaySeconds = prefs[Keys.EMERGENCY_PAUSE_DELAY_SEC] ?: 5,
-//            emergencyPauseRequiresReason = prefs[Keys.EMERGENCY_PAUSE_REQUIRES_REASON] ?: false,
-//            guardSettingsEnabled = prefs[Keys.GUARD_SETTINGS_ENABLED] ?: false
-//        )
-//    }
-
     suspend fun update(transform: (GlobalPreferences) -> GlobalPreferences) {
         context.blockerPrefsDataStore.edit { prefs ->
             val next = transform(prefs.toGlobalPreferences())
@@ -74,30 +60,4 @@ class GlobalPreferencesRepository(private val context: Context) {
             guardSettingsEnabled = this[Keys.GUARD_SETTINGS_ENABLED] ?: d.guardSettingsEnabled
         )
     }
-
-//    suspend fun update(transform: (GlobalPreferences) -> GlobalPreferences) {
-//        context.blockerPrefsDataStore.edit { prefs ->
-//            val current = GlobalPreferences(
-//                defaultMindfulnessTimerSeconds = prefs[Keys.DEFAULT_MINDFULNESS_TIMER_SEC] ?: 15,
-//                defaultPassMinutes = prefs[Keys.DEFAULT_PASS_MINUTES] ?: 0,
-//                defaultMinReasonLength = prefs[Keys.DEFAULT_MIN_REASON_LENGTH] ?: 15,
-//                foregroundDebounceMs = prefs[Keys.FOREGROUND_DEBOUNCE_MS] ?: 150L,
-//                browserContentDebounceMs = prefs[Keys.BROWSER_CONTENT_DEBOUNCE_MS] ?: 350L,
-//                normalPauseDelaySeconds = prefs[Keys.NORMAL_PAUSE_DELAY_SEC] ?: 10,
-//                emergencyPauseDelaySeconds = prefs[Keys.EMERGENCY_PAUSE_DELAY_SEC] ?: 5,
-//                emergencyPauseRequiresReason = prefs[Keys.EMERGENCY_PAUSE_REQUIRES_REASON] ?: false,
-//                guardSettingsEnabled = prefs[Keys.GUARD_SETTINGS_ENABLED] ?: false
-//            )
-//            val next = transform(current)
-//            prefs[Keys.DEFAULT_MINDFULNESS_TIMER_SEC] = next.defaultMindfulnessTimerSeconds
-//            prefs[Keys.DEFAULT_PASS_MINUTES] = next.defaultPassMinutes
-//            prefs[Keys.DEFAULT_MIN_REASON_LENGTH] = next.defaultMinReasonLength
-//            prefs[Keys.FOREGROUND_DEBOUNCE_MS] = next.foregroundDebounceMs
-//            prefs[Keys.BROWSER_CONTENT_DEBOUNCE_MS] = next.browserContentDebounceMs
-//            prefs[Keys.NORMAL_PAUSE_DELAY_SEC] = next.normalPauseDelaySeconds
-//            prefs[Keys.EMERGENCY_PAUSE_DELAY_SEC] = next.emergencyPauseDelaySeconds
-//            prefs[Keys.EMERGENCY_PAUSE_REQUIRES_REASON] = next.emergencyPauseRequiresReason
-//            prefs[Keys.GUARD_SETTINGS_ENABLED] = next.guardSettingsEnabled
-//        }
-//    }
 }

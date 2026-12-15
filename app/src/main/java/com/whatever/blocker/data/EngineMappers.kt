@@ -96,7 +96,7 @@ object EngineMappers {
     }
 
     fun buildPasses(grants: List<PassGrantEntity>): Map<Long, ActivePass> =
-        grants.groupBy { it.groupId }.mapValues { [_, list] ->
+        grants.groupBy { it.groupId }.mapValues { (_, list) ->
             val best = list.maxBy { it.expiresAtMs }
             ActivePass(
                 groupId = best.groupId,
